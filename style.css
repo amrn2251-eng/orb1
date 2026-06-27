@@ -1,0 +1,276 @@
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    padding-left: 280px; /* لترك مساحة كافية للبار الجانبي لكي لا يغطي محتوى الموقع */
+    background: linear-gradient(rgba(0,0,0,.88), rgba(0,0,0,.88)), url("https://images.unsplash.com/photo-1532187643603-ba119ca4109e");
+    background-size: cover;
+    background-attachment: fixed;
+    color: white;
+    direction: rtl;
+}
+
+h1, h2, h3 { text-align: center; color: #00b894; }
+
+/* تصميم خانات الإضافة */
+.student-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    background: rgba(255, 255, 255, .08);
+    padding: 20px;
+    border-radius: 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 25px;
+}
+
+input, select, button {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+input, select { background: white; color: black; font-weight: 500; }
+select { cursor: pointer; }
+
+.add-btn { background: #00b894; color: white; cursor: pointer; font-weight: bold; transition: 0.3s; }
+.add-btn:hover { background: #009475; }
+.delete-all { background: #d63031; color: white; cursor: pointer; margin-top: 15px; width: 100%; font-weight: bold; }
+
+/* شريط التبديل بين الشهور */
+.months-section {
+    background: rgba(255,255,255,0.04);
+    padding: 10px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+.months {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+.month-btn {
+    background: #0984e3;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+.month-btn:hover { background: #026dc2; }
+.active-month {
+    background: #d63031 !important;
+    font-weight: bold;
+    box-shadow: 0 0 12px rgba(214, 48, 49, 0.6);
+}
+
+/* حاوية وجدول بيانات الطلاب المسجلين */
+.table-container {
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 12px;
+    padding: 15px;
+    overflow-x: auto;
+    border: 1px solid rgba(255,255,255,0.08);
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    text-align: right;
+}
+th, td {
+    padding: 12px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 14px;
+}
+th { background-color: rgba(9, 132, 227, 0.2); color: #0984e3; font-weight: bold; }
+tr:hover { background: rgba(255,255,255,0.03); }
+
+.stage-badge {
+    background: rgba(9, 132, 227, 0.2);
+    color: #0984e3;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.attend-table-btn {
+    background: #00b894;
+    color: white;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+.delete-single-btn {
+    background: rgba(214, 48, 49, 0.2);
+    color: #d63031;
+    border: 1px solid #d63031;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+.delete-single-btn:hover { background: #d63031; color: white; }
+
+/* خانات امتحانات الحصص الـ 8 وتوزيعها بشكل مرن */
+.exams-flex {
+    display: flex;
+    gap: 4px;
+}
+.exam-input {
+    width: 42px;
+    padding: 6px 2px;
+    text-align: center;
+    font-size: 13px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.9);
+}
+
+/* القائمة الجانبية الثابتة (للشاشات الكبيرة والكمبيوتر) */
+.side-box {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 250px;
+    height: 100%;
+    background: rgba(15, 15, 15, 0.96);
+    border-right: 1px solid rgba(255,255,255,0.1);
+    padding: 15px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    z-index: 999;
+}
+.tab-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    background: #0984e3;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: right;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+}
+.tab-btn:after { content: '▼'; font-size: 11px; }
+.active-tab-btn { background: #00b894 !important; }
+.active-tab-btn:after { content: '▲'; }
+
+.tab-content {
+    display: none;
+    background: rgba(255, 255, 255, .05);
+    padding: 10px;
+    margin-top: 2px;
+    border-radius: 0 0 8px 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.btn-whatsapp {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.btn-whatsapp.day {
+    background-color: #25D366; 
+}
+.btn-whatsapp.day:hover {
+    background-color: #1ebd54;
+    box-shadow: 0 0 8px rgba(37, 211, 102, 0.4);
+}
+
+.btn-whatsapp.month {
+    background-color: #00a8ff;
+}
+.btn-whatsapp.month:hover {
+    background-color: #0093e0;
+    box-shadow: 0 0 8px rgba(0, 168, 255, 0.4);
+}
+
+.pay-select {
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: 0.2s;
+}
+
+.pay-date-input {
+    background: rgba(255, 255, 255, 0.9);
+    color: #333;
+    font-size: 12px;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.2);
+    width: 125px;
+}
+
+.table-phone-input {
+    width: 110px;
+    padding: 6px;
+    font-size: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border-radius: 6px;
+    text-align: center;
+    transition: 0.2s;
+}
+.table-phone-input:focus {
+    background: white;
+    color: black;
+    outline: none;
+    border-color: #00b894;
+}
+
+.rank-badge {
+    background: rgba(255, 234, 0, 0.15);
+    color: #fffa65;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    border: 1px solid rgba(255, 234, 0, 0.3);
+    display: inline-block;
+}
+
+/* ======================================================= */
+/* 🆕 تحسين التجاوب للهواتف (Responsive Design) */
+/* ======================================================= */
+@media screen and (max-width: 768px) {
+    body {
+        padding-left: 20px; /* إلغاء المساحة الجانبية الكبيرة على الموبايل */
+    }
+
+    .side-box {
+        position: static; /* جعل القائمة مرنة تنزل تحت الجدول بدلاً من حجب الرؤية */
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        margin-top: 40px;
+        background: rgba(20, 20, 20, 0.95);
+        border-radius: 12px;
+    }
+}

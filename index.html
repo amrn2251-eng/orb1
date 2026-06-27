@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام أوربيتالي لإدارة الطلاب المطور</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        .menu-toggle-btn {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: #0984e3;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .menu-toggle-btn:hover { background: #026dc2; }
+
+        .side-box {
+            position: fixed;
+            right: -280px;
+            left: auto;
+            top: 0;
+            width: 260px;
+            height: 100%;
+            background: rgba(15, 15, 15, 0.98);
+            border-left: 1px solid rgba(255,255,255,0.1);
+            padding: 20px 15px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            z-index: 1000;
+            transition: 0.3s ease;
+        }
+        .side-box.open {
+            right: 0;
+        }
+        .close-menu-btn {
+            background: #d63031;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            float: left;
+            font-size: 12px;
+        }
+        .finish-month-btn {
+            background: #e17055;
+            color: white;
+            font-weight: bold;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .finish-month-btn:hover { background: #d05c3f; }
+
+        .undo-month-btn {
+            background: #d63031;
+            color: white;
+            font-weight: bold;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .undo-month-btn:hover { background: #b32425; }
+        
+        /* تنسيق عناوين المراحل الدراسية لتقسيم الجداول */
+        .stage-section-title {
+            background: rgba(0, 184, 148, 0.15);
+            color: #00b894;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 30px;
+            margin-bottom: 10px;
+            text-align: right;
+            border-right: 5px solid #00b894;
+            font-size: 18px;
+        }
+
+        .sidebar-section-title {
+            color: #00a8ff;
+            font-size: 14px;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 3px;
+            font-weight: bold;
+        }
+
+        .stat-item {
+            font-size: 12px;
+            padding: 4px 0;
+            color: #eee;
+        }
+        
+        body { padding-left: 20px; padding-right: 20px; }
+    </style>
+</head>
+<body>
+
+    <button class="menu-toggle-btn" onclick="toggleSideMenu()">📋 لوحة التحكم والمتابعة</button>
+
+    <h1>نظام الأوربيتالي لإدارة الطلاب والتقارير</h1>
+
+    <div class="student-form">
+        <input type="text" id="studentName" placeholder="اسم الطالب الثلاثي">
+        
+        <select id="studentStage">
+            <option value="">اختر المرحلة الدراسية</option>
+            <option value="الصف الرابع الابتدائي">الصف الرابع الابتدائي</option>
+            <option value="الصف الخامس الابتدائي">الصف الخامس الابتدائي</option>
+            <option value="الصف السادس الابتدائي">الصف السادس الابتدائي</option>
+            <option value="الصف الأول الاعدادي">الصف الأول الاعدادي</option>
+            <option value="الصف الثاني الاعدادي">الصف الثاني الاعدادي</option>
+            <option value="الصف الثالث الاعدادي">الصف الثالث الاعدادي</option>
+            <option value="الصف الأول الثانوي">الصف الأول الثانوي</option>
+        </select>
+
+        <input type="text" id="studentCode" placeholder="كود الطالب الفريد">
+        <input type="text" id="studentWhatsapp" placeholder="رقم واتساب ولي الأمر (مثال: 010xxxxxxx)">
+        <input type="date" id="subscribeDate" placeholder="تاريخ الاشتراك">
+        
+        <button class="add-btn" onclick="addStudent()">➕ تسجيل الطالب</button>
+    </div>
+
+    <div class="months-section">
+        <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <h3>الشهر الحالي النشط: <span id="currentMonthLabel" style="color: #e17055;">1</span></h3>
+            
+            <button class="finish-month-btn" onclick="finishCurrentMonth()">🔒 إنهاء وإغلاق الشهر الحالي</button>
+            <button class="undo-month-btn" id="undoMonthBtn" onclick="undoLastMonthClose()" style="display: none;">🔓 تراجع وإلغاء قفل الشهر</button>
+        </div>
+        <div id="monthsContainer" class="months" style="margin-top: 10px;"></div>
+    </div>
+
+    <div id="tablesContainer" class="table-container">
+        </div>
+
+    <div id="sideMenu" class="side-box">
+        <div style="display: flow-root; margin-bottom: 15px;">
+            <button class="close-menu-btn" onclick="toggleSideMenu()">إغلاق ✖</button>
+            <h3 style="margin: 0; color: #00b894; text-align: right; font-size: 16px;">المتابعة الذكية</h3>
+        </div>
+
+        <div class="sidebar-section-title">📊 إحصائيات المراحل الدراسية</div>
+        <div id="stagesStatsContainer"></div>
+
+        <div class="sidebar-section-title">💰 جرد المتأخرات الماليّة لشهر (<span id="statsMonthLabel">1</span>)</div>
+        <div id="unpaidStatsContainer"></div>
+        
+        <div class="sidebar-section-title">الأدوات والتقارير</div>
+        <button class="tab-btn" onclick="toggleTab('unsent')">🔄 تقارير لم تُرسل</button>
+        <div id="unsent" class="tab-content"></div>
+
+        <button class="tab-btn" onclick="toggleTab('finished')">📂 الشهور المنتهية</button>
+        <div id="finished" class="tab-content"></div>
+
+        <button class="tab-btn" onclick="toggleTab('top')">🏆 لوحة المتفوقين</button>
+        <div id="top" class="tab-content"></div>
+        
+        <div style="margin-top: 30px; border-top: 1px solid #333; padding-top: 15px;">
+            <p style="font-size:11px; color:#aaa; text-align:center;">منطقة الحماية القصوى</p>
+            <button class="delete-all" onclick="deleteAllDataSecurely()">🗑️ مسح السيرفر بالكامل</button>
+        </div>
+    </div>
+
+    <script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCuR7jKWX_vrxQs0bgCKbSBVu2KwCvAQ38",
+        authDomain: "orbitaly-system-74fdc.firebaseapp.com",
+        databaseURL: "https://orbitaly-system-74fdc-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "orbitaly-system-74fdc",
+        storageBucket: "orbitaly-system-74fdc.firebasestorage.app",
+        messagingSenderId: "679933338423",
+        appId: "1:679933338423:web:ff2ca9d1628ab99f1fb0b2"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let students = [];
+    let currentMonth = 1;
+
+    db.ref("students").on("value", s => {
+        students = s.val() || [];
+        render();
+        side();
+        checkUndoButtonVisibility();
+    });
+
+    db.ref("currentMonth").on("value", s => {
+        if (s.val()) {
+            currentMonth = s.val();
+            document.getElementById("currentMonthLabel").innerText = currentMonth;
+            document.getElementById("statsMonthLabel").innerText = currentMonth;
+            createMonths();
+            render();
+            side();
+            checkUndoButtonVisibility();
+        }
+    });
+
+    function save() {
+        db.ref("students").set(students);
+        db.ref("currentMonth").set(currentMonth);
+    }
+
+    function toggleSideMenu() {
+        document.getElementById("sideMenu").classList.toggle("open");
+    }
+
+    function checkUndoButtonVisibility() {
+        let btn = document.getElementById("undoMonthBtn");
+        if (!btn) return;
+        if (currentMonth > 1) {
+            btn.style.display = "inline-block";
+        } else {
+            btn.style.display = "none";
+        }
+    }
+
+    function addStudent() {
+        let nameInp = document.getElementById("studentName");
+        let stageInp = document.getElementById("studentStage");
+        let codeInp = document.getElementById("studentCode");
+        let whatsappInp = document.getElementById("studentWhatsapp");
+        let dateInp = document.getElementById("subscribeDate");
+
+        if (!nameInp.value || !stageInp.value || !codeInp.value || !whatsappInp.value || !dateInp.value) {
+            alert("برجاء إكمال جميع الخانات واختيار المرحلة الدراسية!");
+            return;
+        }
+
+        if (students.find(s => s.code == codeInp.value)) {
+            alert("هذا الكود مستخدم بالفعل طالب آخر!");
+            return;
+        }
+
+        students.push({
+            id: Date.now(),
+            name: nameInp.value,
+            stage: stageInp.value,
+            code: codeInp.value,
+            whatsapp: whatsappInp.value,
+            date: dateInp.value,
+            months: {},
+            sentReports: {},
+            finished: []
+        });
+
+        save();
+        nameInp.value = ""; codeInp.value = ""; whatsappInp.value = ""; dateInp.value = ""; stageInp.value = "";
+        render();
+        side();
+    }
+
+    function createMonths() {
+        let c = document.getElementById("monthsContainer");
+        if (!c) return;
+        c.innerHTML = "";
+        for (let i = 1; i <= 12; i++) {
+            c.innerHTML += `
+            <button class="month-btn ${i == currentMonth ? 'active-month' : ''}" 
+            onclick="changeMonth(${i})">شهر ${i}</button>`;
+        }
+    }
+
+    function changeMonth(m) {
+        currentMonth = m;
+        document.getElementById("currentMonthLabel").innerText = currentMonth;
+        document.getElementById("statsMonthLabel").innerText = currentMonth;
+        save();
+        createMonths();
+        render();
+        side();
+        checkUndoButtonVisibility();
+    }
+
+    function finishCurrentMonth() {
+        let confirmFinish = confirm(`هل أنت متأكد من رغبتك في إغلاق وإنهاء (شهر ${currentMonth})؟ سيتم ترحيل البيانات للأرشيف والبدء في الشهر التالي بنفس البيانات الحالية كنسخة مبدئية.`);
+        if (!confirmFinish) return;
+
+        students.forEach(s => {
+            if (!s.finished) s.finished = [];
+            
+            let attendance = s.months?.[currentMonth]?.attendance || 0;
+            let exams = s.months?.[currentMonth]?.exams || [0,0,0,0,0,0,0,0];
+            let isPaid = s.months?.[currentMonth]?.paid || false;
+            let pDate = s.months?.[currentMonth]?.paymentDate || "";
+            let totalScore = exams.reduce((x, y) => x + Number(y), 0);
+
+            s.finished.push({
+                month: currentMonth,
+                attendance: attendance,
+                totalScore: totalScore
+            });
+
+            if (currentMonth < 12) {
+                let nextMonth = currentMonth + 1;
+                if (!s.months) s.months = {};
+                s.months[nextMonth] = {
+                    attendance: attendance,
+                    last: "",
+                    exams: [...exams],
+                    paid: isPaid,
+                    paymentDate: pDate
+                };
+            }
+        });
+
+        if (currentMonth < 12) {
+            currentMonth++;
+        } else {
+            alert("لقد وصلت لنهاية السنة الدراسية (شهر 12)!");
+            return;
+        }
+
+        save();
+        alert("تم إغلاق الشهر الحالي، وفتح الشهر الجديد بنفس بيانات الطلاب بنجاح!");
+        location.reload();
+    }
+
+    function undoLastMonthClose() {
+        if (currentMonth <= 1) return;
+        
+        let targetMonth = currentMonth - 1;
+        let confirmUndo = confirm(`هل قمت بقفل الشهر بالخطأ؟ اضغط موافق للعودة فوراً إلى (شهر ${targetMonth}) وإلغاء القفل الصادر.`);
+        if (!confirmUndo) return;
+
+        students.forEach(s => {
+            if (s.finished && s.finished.length > 0) {
+                s.finished = s.finished.filter(item => item.month !== targetMonth);
+            }
+        });
+
+        currentMonth = targetMonth;
+        save();
+        alert(`تم التراجع بنجاح والعودة إلى شهر ${currentMonth}. قاعدة البيانات مفتوحة وجاهزة الآن!`);
+        location.reload();
+    }
+
+    function getStudentRankInfo(studentId) {
+        let sorted = [...students].sort((a, b) => {
+            let ta = (a.months?.[currentMonth]?.exams || []).reduce((x, y) => x + Number(y), 0);
+            let tb = (b.months?.[currentMonth]?.exams || []).reduce((x, y) => x + Number(y), 0);
+            return tb - ta;
+        });
+        let rank = sorted.findIndex(x => x.id === studentId) + 1;
+        return { rank: rank, totalStudents: students.length };
+    }
+
+    // دالة العرض المحدثة: تقوم بفصل الطلاب تلقائياً حسب مرحلتهم الدراسية في جداول منفصلة
+    function render() {
+        let container = document.getElementById("tablesContainer");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (students.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding: 40px; color: #aaa; background: rgba(255,255,255,0.05); border-radius:10px;">لا يوجد طلاب مسجلين حالياً بالمنظومة.</div>`;
+            return;
+        }
+
+        let todayKey = new Date().toLocaleDateString();
+
+        // 1. تجميع الطلاب بناءً على المرحلة الدراسية
+        let groups = {};
+        students.forEach(s => {
+            if (!groups[s.stage]) {
+                groups[s.stage] = [];
+            }
+            groups[s.stage].push(s);
+        });
+
+        // 2. إنشاء جدول مستقل لكل مرحلة دراسية موجودة
+        for (let stageName in groups) {
+            let stageStudents = groups[stageName];
+
+            // إنشاء عنوان المرحلة الدراسية
+            container.innerHTML += `<div class="stage-section-title">📁 ${stageName} (${stageStudents.length} طالب/ة)</div>`;
+
+            // بناء هيكل الجدول الخاص بهذه المرحلة
+            let tableId = `table_${stageName.replace(/\s+/g, '_')}`;
+            let tableHTML = `
+            <table id="${tableId}" style="margin-bottom: 20px;">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>الترتيب العام</th>
+                        <th>اسم الطالب</th>
+                        <th>المرحلة</th>
+                        <th>رقم الواتساب (قابل للتعديل)</th>
+                        <th>حضور الشهر</th>
+                        <th>تسجيل اليوم</th>
+                        <th>امتحانات الشهر (8 امتحانات)</th>
+                        <th>المجموع الحالي</th>
+                        <th>المصاريف الشهريّة</th>
+                        <th>يوم الدفع</th>
+                        <th>إرسال التقارير (WhatsApp)</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            stageStudents.forEach((s) => {
+                if (!s.months) s.months = {};
+                if (!s.months[currentMonth]) {
+                    s.months[currentMonth] = {
+                        attendance: 0,
+                        last: "",
+                        exams: [0, 0, 0, 0, 0, 0, 0, 0],
+                        paid: false,
+                        paymentDate: ""
+                    };
+                }
+
+                let isAttendedToday = s.months[currentMonth].last === todayKey;
+                let isPaid = s.months[currentMonth].paid || false;
+                let pDate = s.months[currentMonth].paymentDate || "";
+                
+                let totalScore = 0;
+                let examsHTML = '';
+                for (let eIdx = 0; eIdx < 8; eIdx++) {
+                    let currentScore = s.months[currentMonth].exams ? (s.months[currentMonth].exams[eIdx] || 0) : 0;
+                    totalScore += Number(currentScore);
+                    examsHTML += `<input type="number" value="${currentScore}" min="0" max="100" class="exam-input" 
+                                   onchange="updateExamScore(${s.id}, ${eIdx}, this.value)" title="امتحان ${eIdx+1}">`;
+                }
+
+                let rankInfo = getStudentRankInfo(s.id);
+
+                tableHTML += `
+                <tr>
+                    <td><code>${s.code}</code></td>
+                    <td><span class="rank-badge">🏅 ${rankInfo.rank}</span></td>
+                    <td><strong>${s.name}</strong></td>
+                    <td><span class="stage-badge">${s.stage}</span></td>
+                    <td>
+                        <input type="text" value="${s.whatsapp}" class="table-phone-input"
+                               onchange="updateStudentWhatsapp(${s.id}, this.value, '${s.name}')">
+                    </td>
+                    <td><span style="color:#00b894; font-weight:bold;">${s.months[currentMonth].attendance} أيام</span></td>
+                    <td>
+                        <button class="attend-table-btn" onclick="attend(${s.id})" ${isAttendedToday ? 'disabled style="background:#444; cursor:not-allowed;"' : ''}>
+                            ${isAttendedToday ? "✓ تم الحضور" : "✋ تسجيل حضور"}
+                        </button>
+                    </td>
+                    <td>
+                        <div class="exams-flex">${examsHTML}</div>
+                    </td>
+                    <td>
+                        <span style="color:#00a8ff; font-weight:bold; font-size:15px;">${totalScore}</span>
+                    </td>
+                    <td>
+                        <select onchange="updatePaymentStatus(${s.id}, this.value)" class="pay-select" style="background: ${isPaid ? '#00b894' : '#d63031'}; color: white;">
+                            <option value="false" ${!isPaid ? 'selected' : ''}>❌ لم يدفع</option>
+                            <option value="true" ${isPaid ? 'selected' : ''}>✅ تم الدفع</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="date" value="${pDate}" onchange="updatePaymentDate(${s.id}, this.value)" class="pay-date-input">
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 5px;">
+                            <button class="btn-whatsapp day" onclick="sendDailyReport(${s.id})">📱 يومي</button>
+                            <button class="btn-whatsapp month" onclick="sendMonthlyReport(${s.id})">📊 شهري</button>
+                        </div>
+                    </td>
+                    <td>
+                        <button class="delete-single-btn" onclick="deleteStudent(${s.id})">حذف</button>
+                    </td>
+                </tr>`;
+            });
+
+            tableHTML += `</tbody></table>`;
+            container.innerHTML += tableHTML;
+        }
+    }
+
+    function updateStudentWhatsapp(studentId, newNumber, studentName) {
+        let s = students.find(x => x.id == studentId);
+        if (s) {
+            let confirmUpdate = confirm(`هل أنت متأكد من تغيير رقم واتساب الطالب (${studentName}) إلى: ${newNumber}؟`);
+            if (confirmUpdate) {
+                s.whatsapp = newNumber;
+                save();
+                alert("تم تحديث رقم الواتساب بنجاح.");
+            } else {
+                render();
+            }
+        }
+    }
+
+    function updatePaymentStatus(studentId, val) {
+        let s = students.find(x => x.id == studentId);
+        if (s && s.months[currentMonth]) {
+            s.months[currentMonth].paid = (val === "true");
+            if(val === "true" && !s.months[currentMonth].paymentDate) {
+                s.months[currentMonth].paymentDate = new Date().toISOString().split('T')[0];
+            }
+            save();
+            render();
+            side(); // لتحديث لوحة الجرد بالجانب فوراً
+        }
+    }
+
+    function updatePaymentDate(studentId, dateVal) {
+        let s = students.find(x => x.id == studentId);
+        if (s && s.months[currentMonth]) {
+            s.months[currentMonth].paymentDate = dateVal;
+            save();
+        }
+    }
+
+    function updateExamScore(studentId, examIndex, scoreValue) {
+        let s = students.find(x => x.id == studentId);
+        if (s && s.months[currentMonth]) {
+            if (!s.months[currentMonth].exams) {
+                s.months[currentMonth].exams = [0, 0, 0, 0, 0, 0, 0, 0];
+            }
+            s.months[currentMonth].exams[examIndex] = Number(scoreValue) || 0;
+            save();
+            render(); 
+            side();
+        }
+    }
+
+    function attend(id) {
+        let s = students.find(x => x.id == id);
+        if (!s) return;
+        let todayKey = new Date().toLocaleDateString();
+        if (s.months[currentMonth].last == todayKey) return;
+        s.months[currentMonth].attendance++;
+        s.months[currentMonth].last = todayKey;
+        save();
+        render();
+    }
+
+    function sendDailyReport(id) {
+        let s = students.find(x => x.id == id);
+        if (!s) return;
+        let todayStr = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        let todayKey = new Date().toLocaleDateString();
+        let status = (s.months[currentMonth].last === todayKey) ? "حـــاضر ✅" : "غـــائب ❌";
+        let exams = s.months[currentMonth]?.exams || [0,0,0,0,0,0,0,0];
+        let examsScoresText = "";
+        let currentTotal = 0;
+        
+        exams.forEach((score, index) => {
+            examsScoresText += `  ▪️ امتحان ${index + 1}: *${score} / 100*%0A`;
+            currentTotal += Number(score);
+        });
+
+        let message = `تحية طيبة من منصة *الأوربيتالي* للعلوم 🧪%0A%0A`;
+        message += `نود إفادتكم بتقرير المتابعة اليومي للطالب: *${s.name}*%0A`;
+        message += `المرحلة الدراسية: *${s.stage}*%0A`;
+        message += `التاريخ: ${todayStr}%0A`;
+        message += `حالة الحضور اليوم: *${status}*%0A%0A`;
+        message += `📝 *رصد درجات الامتحانات الحالية:*%0A${examsScoresText}%0A`;
+        message += `📊 *مجموع الدرجات الحالي حتي الآن:* *${currentTotal}*%0A%0A`;
+        message += `مع تحيات معلم المادة: *مستر عمرو عبدالرازق* 🌟.`;
+
+        window.open(`https://api.whatsapp.com/send?phone=2${s.whatsapp}&text=${message}`, '_blank');
+    }
+
+    function sendMonthlyReport(id) {
+        let s = students.find(x => x.id == id);
+        if (!s) return;
+        let attendanceCount = s.months[currentMonth]?.attendance || 0;
+        let exams = s.months[currentMonth]?.exams || [0,0,0,0,0,0,0,0];
+        let isPaid = s.months[currentMonth]?.paid ? "تم سداد المصاريف الشهرية تمّ التسوية ✅" : "لم يتم السداد بعد ❌";
+        let totalScore = exams.reduce((x, y) => x + Number(y), 0);
+        let examsHTML = "";
+        
+        exams.forEach((score, index) => {
+            examsHTML += `  ▪️ امتحان ${index + 1}:  *${score} / 100*%0A`;
+        });
+
+        let appreciation = totalScore >= 720 ? "ممتاز ونابغ 🌟" : totalScore >= 600 ? "جيد جداً المتميز 📑" : totalScore >= 480 ? "جيد ويتحسن 👍" : "مقبول ويحتاج لمتابعة شديدة ⏱️";
+        let rankInfo = getStudentRankInfo(s.id);
+        
+        let message = `📊 *تقرير الأداء الشهري الشامل - منصة الأوربيتالي* 📊%0A%0A`;
+        message += `اليوم، ولي أمر الطالب العزيز، إليكم بيان درجات ومتابعة: *${s.name}*%0A`;
+        message += `عن *شهر ${currentMonth}* (${s.stage})%0A`;
+        message += `----------------------------------------%0A`;
+        message += `🔹 *إجمالي الحضور:* [ ${attendanceCount} أيام ]%0A`;
+        message += `🔹 *حالة المصاريف الشهرية:* [ ${isPaid} ]%0A`;
+        message += `🔹 *ترتيب الطالب في المجموعة:* [ المركز الـ *${rankInfo.rank}* من إجمالي *${rankInfo.totalStudents}* طلاب ]%0A`;
+        message += `🏆 *التقدير العام للطالب:* [ *${appreciation}* ]%0A%0A`;
+        message += `📝 *رصد درجات الامتحانات الـ 8 بالتفصيل:*%0A${examsHTML}`;
+        message += `----------------------------------------%0A`;
+        message += `🏆 *مجموع الدرجات الكلي:* *${totalScore}*%0A%0A`;
+        message += `مع تحيات معلم المادة: *مستر عمرو عبدالرازق* 🌟.`;
+
+        window.open(`https://api.whatsapp.com/send?phone=2${s.whatsapp}&text=${message}`, '_blank');
+    }
+
+    function deleteStudent(id) {
+        if (!confirm("هل أنت متأكد من حذف هذا الطالب نهائياً؟")) return;
+        students = students.filter(x => x.id !== id);
+        save();
+        render();
+        side();
+    }
+
+    function toggleTab(id) {
+        let content = document.getElementById(id);
+        let button = content.previousElementSibling;
+        if (content.style.display === "block") {
+            content.style.display = "none";
+            button.classList.remove("active-tab-btn");
+        } else {
+            document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
+            document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active-tab-btn"));
+            content.style.display = "block";
+            button.classList.add("active-tab-btn");
+        }
+    }
+
+    function side() {
+        let stagesContainer = document.getElementById("stagesStatsContainer");
+        let unpaidContainer = document.getElementById("unpaidStatsContainer");
+        let unsent = document.getElementById("unsent");
+        let finished = document.getElementById("finished");
+        let top = document.getElementById("top");
+
+        if (!stagesContainer || !unpaidContainer || !unsent || !finished || !top) return;
+
+        // 1. حساب جرد المراحل المضاف حديثاً تلقائياً
+        stagesContainer.innerHTML = "";
+        let stageCounts = {};
+        students.forEach(s => {
+            stageCounts[s.stage] = (stageCounts[s.stage] || 0) + 1;
+        });
+        
+        let hasStages = false;
+        for (let stage in stageCounts) {
+            hasStages = true;
+            stagesContainer.innerHTML += `<div class="stat-item">📁 ${stage}: <strong style="color:#00b894;">${stageCounts[stage]} طلاب</strong></div>`;
+        }
+        if (!hasStages) stagesContainer.innerHTML = "<small style='color:#bbb;'>لا توجد مراحل مسجلة</small>";
+
+        // 2. حساب جرد الطلاب الذين لم يدفعوا المصاريف للشهر الحالي
+        unpaidContainer.innerHTML = "";
+        let unpaidCount = 0;
+        let unpaidListHTML = "";
+
+        students.forEach(s => {
+            let isPaid = s.months?.[currentMonth]?.paid || false;
+            if (!isPaid) {
+                unpaidCount++;
+                unpaidListHTML += `<div style="font-size:11px; color:#ff7675; padding-right:10px;">• ${s.name} (كود: ${s.code})</div>`;
+            }
+        });
+
+        unpaidContainer.innerHTML += `<div class="stat-item" style="font-weight:bold; color:#d63031;">⚠️ عدد المتأخرين: ${unpaidCount} طالب</div>`;
+        if (unpaidCount > 0) {
+            unpaidContainer.innerHTML += `<div style="max-height:100px; overflow-y:auto; margin-top:5px;">${unpaidListHTML}</div>`;
+        } else {
+            unpaidContainer.innerHTML += "<small style='color:#00b894; display:block; margin-top:3px;'>✓ كل الطلاب قاموا بالسداد</small>";
+        }
+
+        // 3. بقية التبويبات والتقارير
+        unsent.innerHTML = "";
+        finished.innerHTML = "";
+        top.innerHTML = "";
+
+        students.forEach(s => {
+            if (!s.sentReports) s.sentReports = {};
+            if (!s.sentReports[currentMonth]) {
+                unsent.innerHTML += `
+                <div style="margin: 6px 0; display:flex; gap:10px; align-items:center;">
+                    <input type="checkbox" onchange="markSent(${s.id})">
+                    <span style="font-size:12px;">${s.name}</span>
+                </div>`;
+            }
+        });
+        if(unsent.innerHTML === "") unsent.innerHTML = "<small style='color:#bbb;'>كل التقارير أُرسلت</small>";
+
+        students.forEach(s => {
+            if(s.finished && s.finished.length > 0) {
+                s.finished.forEach(m => {
+                    finished.innerHTML += `<div style="padding:4px 0; border-bottom:1px solid #333; font-size:11px;">${s.name} - شهر ${m.month} (المجموع: ${m.totalScore})</div>`;
+                });
+            }
+        });
+        if(finished.innerHTML === "") finished.innerHTML = "<small style='color:#bbb;'>لا توجد شهور منتهية</small>";
+
+        let sorted = [...students].sort((a, b) => {
+            let ta = (a.months?.[currentMonth]?.exams || []).reduce((x, y) => x + Number(y), 0);
+            let tb = (b.months?.[currentMonth]?.exams || []).reduce((x, y) => x + Number(y), 0);
+            return tb - ta;
+        });
+
+        let hasTopData = false;
+        sorted.slice(0, 5).forEach((s, idx) => {
+            let totalScore = (s.months?.[currentMonth]?.exams || []).reduce((x, y) => x + Number(y), 0);
+            if(totalScore > 0) {
+                hasTopData = true;
+                top.innerHTML += `<div style="padding:4px 0; font-size:12px;">⭐ ${idx+1}. ${s.name} (${totalScore} د)</div>`;
+            }
+        });
+        if(!hasTopData) top.innerHTML = "<small style='color:#bbb;'>لا توجد درجات مسجلة للمتفوقين</small>";
+    }
+
+    function markSent(id) {
+        let s = students.find(x => x.id == id);
+        if (!s) return;
+        if (!s.sentReports) s.sentReports = {};
+        s.sentReports[currentMonth] = true;
+        save();
+        side();
+    }
+
+    function deleteAllDataSecurely() {
+        let confirmationFirst = confirm("تنبيه أمني خطير جداً: أنت على وشك تدمير قاعدة البيانات بالكامل ومسح كافة الطلاب وسجلات الشهور المتبقية. هل تريد الاستمرار؟");
+        if (!confirmationFirst) return;
+        let securePassword = prompt("لتأكيد المسح الشامل، برجاء كتابة الكلمة التأكيدية المحددة ( مسح ) في الحقل أدناه بدقة:");
+        if (securePassword === "مسح") {
+            students = [];
+            db.ref("students").remove();
+            save();
+            alert("تم مسح البيانات وتصفير قاعدة السيرفر بنجاح تام.");
+            location.reload();
+        } else {
+            alert("تطابق أمني خاطئ! تم إلغاء عملية مسح البيانات فوراً لحماية ملفاتك.");
+        }
+    }
+
+    window.onload = () => {
+        createMonths();
+        render();
+        side();
+        checkUndoButtonVisibility();
+    };
+    </script>
+</body>
+</html>
